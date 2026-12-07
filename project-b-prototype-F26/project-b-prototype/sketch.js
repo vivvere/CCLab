@@ -13,7 +13,6 @@ let doorSound;
 // Player
 let battery = 100;
 let stamina = 100;
-let lightOn = false;
 let running = false;
 let exhausted = false;
 
@@ -46,6 +45,7 @@ let wrongUntil = 0;
 
 async function setup() {
   createCanvas(1000, 600);
+  textFont("Arial");
 
   // Load images
   hallImages[0] = await loadImage("assets/horrorimg.jpg");
@@ -63,12 +63,10 @@ async function setup() {
   jumpscareSound = new Audio("assets/jumpscare.mp3");
   doorSound = new Audio("assets/door.mp3");
 
-  // Looping sounds
   ambience.loop = true;
   footsteps.loop = true;
   heartbeat.loop = true;
 
-  // Starting volumes
   ambience.volume = 0.35;
   footsteps.volume = 0;
   heartbeat.volume = 0;
@@ -77,7 +75,6 @@ async function setup() {
 
   jumpscareSound.preload = "auto";
   doorSound.preload = "auto";
-
   jumpscareSound.load();
   doorSound.load();
 
@@ -88,17 +85,12 @@ function draw() {
   background(0);
 
   if (hallway) {
-    // Ending
     if (ending) {
       showEnding();
     }
-
-    // Jumpscare
     else if (caught) {
       jumpscare();
     }
-
-    // Gameplay
     else {
       let dt = min(deltaTime / 1000, 0.05);
 
@@ -109,15 +101,13 @@ function draw() {
       }
 
       hallway.show();
-
-      flashlightOn();
+      flashlightOn(dt);
       showHUD();
 
       if (puzzleOpen) {
         doorGame();
       }
 
-      // Monster catches player
       if (monsterDistance <= 0) {
         catchPlayer();
       }
@@ -175,10 +165,7 @@ class Hallway {
 
   showDoor() {
     let x = width / 2 + (this.doorSide - this.side) * 345;
-
-    let h = map(this.distance, this.length - 45,
-      this.length, 85, 200);
-
+    let h = map(this.distance, this.length - 45, this.length, 85, 200);
     let w = h * 0.55;
     let y = height / 2 + 85 - h;
 
@@ -193,7 +180,6 @@ class Hallway {
     fill(150, 30, 30);
     rect(x - w / 2, y - 14, w, 10);
 
-    // Door handle
     fill(170);
     circle(x + w * 0.32, y + h * 0.57, 7);
   }
@@ -206,23 +192,16 @@ class Hallway {
 
 function movePlayer(dt) {
   running = false;
-  lightOn = false;
 
-  // Player cannot move during the door game
   if (!puzzleOpen) {
-
-    // Sprinting
-    if (keyIsDown("Shift") && keyIsDown("KeyW") &&
-        !keyIsDown("KeyS") && !exhausted &&
-        hallway.distance < hallway.length) {
-      running = true;
-    }
-
-    // Player movement
     if (keyIsDown("KeyW") && !keyIsDown("KeyS")) {
-      if (running) {
+
+      if (keyIsDown("Shift") && !exhausted &&
+          hallway.distance < hallway.length) {
+        running = true;
         hallway.move(43 * dt);
-      } else {
+      }
+      else {
         hallway.move(23 * dt);
       }
     }
@@ -238,37 +217,35 @@ function movePlayer(dt) {
     if (keyIsDown("KeyD")) {
       hallway.moveRight(dt);
     }
-
-    // Flashlight battery
-    if (keyIsDown("Space") && battery > 0) {
-      lightOn = true;
-      battery -= 5 * dt;
-    }
   }
 
   // Stamina
   if (running) {
     stamina -= 25 * dt;
-  } else {
+  }
+  else {
     stamina += 17 * dt;
   }
 
-  battery = constrain(battery, 0, 100);
   stamina = constrain(stamina, 0, 100);
 
   if (stamina <= 0) {
     exhausted = true;
-  } else if (stamina >= 25) {
+  }
+  else if (stamina >= 25) {
     exhausted = false;
   }
 }
 
-function flashlightOn() {
+function flashlightOn(dt) {
   let ctx = drawingContext;
   ctx.save();
 
-  // Circular flashlight
-  if (lightOn) {
+  if (started && !puzzleOpen &&
+      keyIsDown("Space") && battery > 0) {
+
+    battery = max(0, battery - 5 * dt);
+
     let light = ctx.createRadialGradient(
       mouseX, mouseY, 35,
       mouseX, mouseY, 150
@@ -279,7 +256,8 @@ function flashlightOn() {
     light.addColorStop(1, "rgba(0,0,0,0.9)");
 
     ctx.fillStyle = light;
-  } else {
+  }
+  else {
     ctx.fillStyle = "rgba(0,0,0,0.9)";
   }
 
@@ -292,10 +270,10 @@ function moveMonster(dt) {
   if (millis() >= speedChangeTime) {
     monsterSpeed = random(85, 175);
 
-    // Monster gets faster each hallway
+    // Monster becomes faster
     monsterSpeed += (hallNumber - 1) * 15;
 
-    // Sometimes the monster approaches suddenly
+    // Sudden acceleration
     if (random(1) < 0.25) {
       monsterSpeed += random(100, 175);
     }
@@ -305,18 +283,18 @@ function moveMonster(dt) {
 
   monsterDistance -= monsterSpeed * dt;
 
-  // Gain distance by moving forward
   if (!puzzleOpen) {
     if (keyIsDown("KeyW") && !keyIsDown("KeyS") &&
         hallway.distance < hallway.length) {
+
       if (running) {
         monsterDistance += 225 * dt;
-      } else {
+      }
+      else {
         monsterDistance += 65 * dt;
       }
     }
 
-    // Moving backwards brings monster closer
     if (keyIsDown("KeyS") && !keyIsDown("KeyW")) {
       monsterDistance -= 35 * dt;
     }
@@ -328,11 +306,8 @@ function moveMonster(dt) {
 function showHUD() {
   noStroke();
   fill(255);
-  textFont("Arial");
   textSize(14);
   textAlign(LEFT, CENTER);
-
-  // Monster distance
   text(floor(monsterDistance) + " cm away.", 15, 20);
 
   // Battery
@@ -342,29 +317,22 @@ function showHUD() {
   noFill();
   stroke(255);
   strokeWeight(1);
-  rect(80, 42, 104, 14);
+  rect(80, 42, 100, 14);
 
   noStroke();
   fill(255);
-  rect(185, 46, 3, 6);
-
-  // Battery segments
-  for (let i = 0; i < 4; i++) {
-    let charge = constrain(battery - i * 25, 0, 25);
-
-    rect(83 + i * 25, 45, charge / 25 * 22, 8);
-  }
+  rect(183, 46, 3, 6);
+  rect(83, 45, battery * 0.94, 8);
 
   // Stamina
   text("Stamina", 15, 77);
 
   fill(65);
-  rect(80, 75, 108, 3);
+  rect(80, 75, 106, 3);
 
   fill(255);
-  rect(80, 75, stamina * 1.08, 3);
+  rect(80, 75, stamina * 1.06, 3);
 
-  // Door interaction
   if (hallway.canOpen() && !puzzleOpen) {
     textAlign(CENTER, CENTER);
     textSize(18);
@@ -373,52 +341,43 @@ function showHUD() {
 }
 
 function updateAudio() {
-  // Footsteps get louder
+  // Footsteps
   footsteps.volume = constrain(
-    map(monsterDistance, 3000, 0, 0, 0.8),
-    0, 0.8
+    map(monsterDistance, 3000, 0, 0, 0.8), 0, 0.8
   );
 
-  // Footsteps get faster
   footsteps.playbackRate = constrain(
-    map(monsterSpeed, 85, 350, 0.8, 1.4),
-    0.8, 1.4
+    map(monsterSpeed, 85, 350, 0.8, 1.4), 0.8, 1.4
   );
 
-  // Heartbeat gets louder
+  // Heartbeat
   heartbeat.volume = constrain(
-    map(monsterDistance, 2000, 0, 0, 0.75),
-    0, 0.75
+    map(monsterDistance, 2000, 0, 0, 0.75), 0, 0.75
   );
 
-  // Heartbeat gets faster
   heartbeat.playbackRate = constrain(
-    map(monsterDistance, 2000, 0, 1, 1.6),
-    1, 1.6
+    map(monsterDistance, 2000, 0, 1, 1.6), 1, 1.6
   );
 
-  // Ambience becomes quieter
+  // Ambience
   ambience.volume = constrain(
-    map(monsterDistance, 3000, 0, 0.35, 0.1),
-    0.1, 0.35
+    map(monsterDistance, 3000, 0, 0.35, 0.1), 0.1, 0.35
   );
 }
 
 function openDoorGame() {
   puzzleOpen = true;
-
   sequence = [];
   puzzleStep = 0;
   wrongCell = -1;
 
   let count = 3;
 
-  // Harder puzzles in later hallways
   if (hallNumber > 2) {
     count = 4;
   }
 
-  // Generate random sequence
+  // Random sequence
   while (sequence.length < count) {
     let number = floor(random(9));
 
@@ -432,37 +391,31 @@ function openDoorGame() {
 
 function doorGame() {
   noStroke();
+  let memorizing = millis() < showSequenceUntil;
 
-  // 3x3 grid
   for (let i = 0; i < 9; i++) {
     let x = 375 + (i % 3) * 85;
     let y = 175 + floor(i / 3) * 85;
 
     let order = sequence.indexOf(i);
 
-    // Wrong button
+    fill(45);
+
+    if (memorizing && order >= 0) {
+      fill(255);
+    }
+
+    if (order >= 0 && order < puzzleStep) {
+      fill(70, 130, 70);
+    }
+
     if (i === wrongCell && millis() < wrongUntil) {
       fill(150, 30, 30);
     }
 
-    // Correct button
-    else if (order >= 0 && order < puzzleStep) {
-      fill(70, 130, 70);
-    }
-
-    // Buttons to memorize
-    else if (millis() < showSequenceUntil && order >= 0) {
-      fill(255);
-    }
-
-    else {
-      fill(45);
-    }
-
     rect(x, y, 80, 80);
 
-    // Show numbers for 2.5 seconds
-    if (millis() < showSequenceUntil && order >= 0) {
+    if (memorizing && order >= 0) {
       fill(0);
       textAlign(CENTER, CENTER);
       textSize(24);
@@ -512,18 +465,11 @@ function clickPuzzle() {
 function nextHall() {
   puzzleOpen = false;
 
-  // Final exit
   if (hallNumber === hallImages.length) {
     escaped = true;
     ending = true;
-
-    ambience.pause();
-    footsteps.pause();
-    heartbeat.pause();
-    doorSound.pause();
+    stopAudio();
   }
-
-  // Next hallway
   else {
     doorSound.currentTime = 0;
     playAudio(doorSound);
@@ -533,7 +479,6 @@ function nextHall() {
 
     // Gain distance from monster
     monsterDistance = min(4000, monsterDistance + 1000);
-
     stamina = min(100, stamina + 35);
 
     speedChangeTime = 0;
@@ -544,20 +489,13 @@ function catchPlayer() {
   caught = true;
   puzzleOpen = false;
 
-  // Stop chase audio
-  ambience.pause();
-  footsteps.pause();
-  heartbeat.pause();
-  doorSound.pause();
+  stopAudio();
 
-  // Skip initial silence
   jumpscareSound.currentTime = 0.3;
   playAudio(jumpscareSound);
 }
 
 function jumpscare() {
-  background(0);
-
   scareZoom += 0.04;
 
   let imgW = width * scareZoom;
@@ -572,18 +510,14 @@ function jumpscare() {
 
   image(monsterImg, imgX, imgY, imgW, imgH);
 
-  // Transition to ending
   if (scareZoom >= 3) {
     ending = true;
     endingStart = millis();
-
     jumpscareSound.pause();
   }
 }
 
 function showEnding() {
-  background(0);
-
   let elapsed = millis() - endingStart;
 
   fill(255);
@@ -592,12 +526,9 @@ function showEnding() {
   textFont("monospace");
   textAlign(CENTER, CENTER);
 
-  // Winning ending
   if (escaped) {
     text("You made it out.", width / 2, height / 2);
   }
-
-  // Losing ending
   else {
     if (elapsed >= 3000) {
       image(realMonsterImg, 0, 0, width, height);
@@ -610,8 +541,7 @@ function showEnding() {
     }
 
     if (elapsed >= 5000) {
-      text("He's closer than you think.",
-        width / 2, height - 50);
+      text("He's closer than you think.", width / 2, height - 50);
     }
   }
 }
@@ -619,21 +549,18 @@ function showEnding() {
 function keyPressed() {
   startGame();
 
-  // Open door
-  if (key.toLowerCase() === "e" && hallway &&
-      !caught && !ending && !puzzleOpen) {
-
-    if (hallway.canOpen()) {
-      openDoorGame();
+  if (key === "e" || key === "E") {
+    if (hallway && !caught && !ending && !puzzleOpen) {
+      if (hallway.canOpen()) {
+        openDoorGame();
+      }
     }
   }
 
-  // Restart game
-  if (key.toLowerCase() === "r" && ending) {
+  if ((key === "r" || key === "R") && ending) {
     location.reload();
   }
 
-  // Prevent spacebar from scrolling the page
   if (key === " ") {
     return false;
   }
@@ -655,6 +582,13 @@ function startGame() {
     playAudio(footsteps);
     playAudio(heartbeat);
   }
+}
+
+function stopAudio() {
+  ambience.pause();
+  footsteps.pause();
+  heartbeat.pause();
+  doorSound.pause();
 }
 
 function playAudio(sound) {
