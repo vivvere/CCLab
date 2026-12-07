@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Side A — Hybrid Turntable</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/addons/p5.sound.min.js"></script>
+  <script src="https://unpkg.com/@gohai/p5.webserial@1.1.3/libraries/p5.webserial.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">◉</span> SIDE A <span class="thin">/ IMA LAB</span></div>
+      <span id="status" class="status">DEMO MODE</span>
+    </header>
+
+    <section class="intro">
+      <p class="eyebrow">INTERACTIVE RECORD PLAYER · PROTOTYPE 01</p>
+      <h1>Make the record<br><em>your own.</em></h1>
+      <p>Three records. Three atmospheres. One composition shaped by the people around it.</p>
+    </section>
+
+    <section class="stage">
+      <div class="deck">
+        <div class="turntable" id="turntable">
+          <div class="record" id="vinyl">
+            <div class="groove groove-1"></div><div class="groove groove-2"></div>
+            <div class="groove groove-3"></div><div class="groove groove-4"></div>
+            <div class="record-label" id="recordLabel">01<span>AMBIENT</span></div>
+          </div>
+          <div class="tonearm"><span></span></div>
+          <div class="deck-indicator"><span class="led-dot"></span> LIVE COMPOSITION</div>
+        </div>
+        <div class="audio-actions">
+          <button id="playButton" class="primary">▶ Start sound</button>
+          <button id="micButton" class="secondary">Enable microphone</button>
+          <button id="clapButton" class="secondary" title="Test percussion without a microphone">Clap</button>
+        </div>
+        <p class="hint" id="soundStatus">Audio is off. Press Start sound to unlock browser audio.</p>
+      </div>
+
+      <div class="control-panel">
+        <div class="panel-heading"><span>01 / RECORD SELECTION</span><span>RFID · OR TAP TO TEST</span></div>
+        <div class="record-options">
+          <button class="record-option active" data-record="1"><span class="disc disc-ambient"></span><span><b>Blue Hour</b><small>AMBIENT · 72 BPM</small></span></button>
+          <button class="record-option" data-record="2"><span class="disc disc-lofi"></span><span><b>Soft Static</b><small>LO-FI · 88 BPM</small></span></button>
+          <button class="record-option" data-record="3"><span class="disc disc-glitch"></span><span><b>Signal Loss</b><small>GLITCH · 120 BPM</small></span></button>
+        </div>
+
+        <div class="panel-heading second"><span>02 / PHYSICAL INPUT</span><span id="inputMode">SIMULATED</span></div>
+        <div class="slider-block">
+          <div class="slider-title"><span>HAND DISTANCE <small>ULTRASONIC</small></span><b><span id="distanceOut">50</span> cm</b></div>
+          <input type="range" id="distance" min="5" max="100" value="50" />
+          <div class="range-captions"><span>CLOSER · HIGHER NOTES</span><span>FARTHER · LOWER NOTES</span></div>
+        </div>
+        <div class="slider-block">
+          <div class="slider-title"><span>LIGHT LEVEL <small>PHOTORESISTOR</small></span><b><span id="lightOut">550</span> / 1023</b></div>
+          <input type="range" id="light" min="0" max="1023" value="550" />
+          <div class="range-captions"><span>DARK · MUFFLED</span><span>BRIGHT · OPEN</span></div>
+        </div>
+        <div class="serial-actions">
+          <button id="connectButton" class="secondary">Connect Arduino</button>
+          <label class="toggle"><input type="checkbox" id="demoToggle" checked /><span>Simulate sensors</span></label>
+        </div>
+        <p class="hint" id="serialStatus">Demo mode works without hardware. Connect Arduino via USB to read real sensors.</p>
+      </div>
+    </section>
+
+    <section class="bottom-panel">
+      <div class="meter-heading"><span>03 / LIVE SOUND FIELD</span><span id="readout">C MAJOR PENTATONIC</span></div>
+      <div id="visualization" aria-label="Animated sound visualization"></div>
+      <div class="bottom-row"><span id="lastEvent">Ready for your first composition.</span><span>MADE WITH P5.SOUND + ARDUINO</span></div>
+    </section>
+  </main>
+  <script src="sketch.js"></script>
+</body>
+</html>
