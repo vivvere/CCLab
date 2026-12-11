@@ -1,3 +1,4 @@
+
 let hallway;
 let hallImages = [];
 let monsterImg;
@@ -84,35 +85,59 @@ async function setup() {
 function draw() {
   background(0);
 
-  if (hallway) {
-    if (ending) {
-      showEnding();
+  if (!hallway) {
+    return;
+  }
+
+  if (!started) {
+    showStartScreen();
+  }
+  else if (ending) {
+    showEnding();
+  }
+  else if (caught) {
+    jumpscare();
+  }
+  else {
+    let dt = min(deltaTime / 1000, 0.05);
+
+    movePlayer(dt);
+    moveMonster(dt);
+    updateAudio();
+
+    hallway.show();
+    flashlightOn(dt);
+    showHUD();
+
+    if (puzzleOpen) {
+      doorGame();
     }
-    else if (caught) {
-      jumpscare();
-    }
-    else {
-      let dt = min(deltaTime / 1000, 0.05);
 
-      if (started) {
-        movePlayer(dt);
-        moveMonster(dt);
-        updateAudio();
-      }
-
-      hallway.show();
-      flashlightOn(dt);
-      showHUD();
-
-      if (puzzleOpen) {
-        doorGame();
-      }
-
-      if (monsterDistance <= 0) {
-        catchPlayer();
-      }
+    if (monsterDistance <= 0) {
+      catchPlayer();
     }
   }
+}
+
+function showStartScreen() {
+  background(0);
+  fill(255);
+  noStroke();
+  textAlign(CENTER, CENTER);
+  textSize(16);
+
+  text("W and S to move forward and backward", 500, 130);
+  text("A and D to move left and right", 500, 160);
+  text("Hold SHIFT to run", 500, 190);
+  text("Hold SPACE to use your flashlight", 500, 220);
+  text("Move your mouse to aim the flashlight", 500, 250);
+  text("Press E to open doors", 500, 280);
+
+  text("Remember the order of the numbers to unlock each door.", 500, 340);
+  text("Try to escape before the monster reaches you.", 500, 370);
+  text("Your flashlight has a limited battery.", 500, 400);
+
+  text("Click anywhere to start", 500, 490);
 }
 
 class Hallway {
@@ -338,6 +363,16 @@ function showHUD() {
     textSize(18);
     text("E", width / 2, height / 2);
   }
+
+  // Controls
+  textAlign(LEFT, CENTER);
+  textSize(12);
+  fill(180);
+
+  text("WASD - Move", 15, 520);
+  text("Shift - Run", 15, 540);
+  text("Space - Flashlight", 15, 560);
+  text("E - Open door", 15, 580);
 }
 
 function updateAudio() {
@@ -547,7 +582,9 @@ function showEnding() {
 }
 
 function keyPressed() {
-  startGame();
+  if (!started) {
+    return false;
+  }
 
   if (key === "e" || key === "E") {
     if (hallway && !caught && !ending && !puzzleOpen) {
@@ -567,7 +604,10 @@ function keyPressed() {
 }
 
 function mousePressed() {
-  startGame();
+  if (!started) {
+    startGame();
+    return;
+  }
 
   if (puzzleOpen && !caught && !ending) {
     clickPuzzle();
